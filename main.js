@@ -103,6 +103,56 @@
     });
   });
 
+  /* ---------- automation lab tabs (WAI-ARIA tabs; without JS every panel stays visible) ---------- */
+  document.querySelectorAll('.lab').forEach(function (lab) {
+    var tabs = [].slice.call(lab.querySelectorAll('[role="tab"]'));
+    var panels = tabs.map(function (t) { return document.getElementById(t.getAttribute('aria-controls')); });
+    function select(i, focus) {
+      tabs.forEach(function (t, j) {
+        var on = i === j;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (panels[j]) panels[j].hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(i, false); });
+      t.addEventListener('keydown', function (e) {
+        var k = e.key, n = tabs.length, to = null;
+        if (k === 'ArrowDown' || k === 'ArrowRight') to = (i + 1) % n;
+        else if (k === 'ArrowUp' || k === 'ArrowLeft') to = (i - 1 + n) % n;
+        else if (k === 'Home') to = 0;
+        else if (k === 'End') to = n - 1;
+        if (to !== null) { e.preventDefault(); select(to, true); }
+      });
+    });
+    select(0, false);
+  });
+  // Printing shows every workflow.
+  addEventListener('beforeprint', function () { document.querySelectorAll('.wf').forEach(function (p) { p.hidden = false; }); });
+
+  /* ---------- screenshot galleries ---------- */
+  document.querySelectorAll('[data-gal]').forEach(function (gal) {
+    var main = gal.querySelector('[data-gal-main]');
+    var btns = [].slice.call(gal.querySelectorAll('.thumbs button'));
+    if (!main) return;
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        btns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('on', x === b); });
+        main.classList.add('swap');
+        var next = new Image();
+        next.onload = next.onerror = function () {
+          main.src = b.dataset.src;
+          main.alt = b.dataset.alt || '';
+          main.classList.remove('swap');
+        };
+        next.src = b.dataset.src;
+      });
+    });
+  });
+
   /* ---------- personal photos (portrait + gallery), only if photos.json has entries ---------- */
   function el(tag, attrs, html) {
     var n = document.createElement(tag);
